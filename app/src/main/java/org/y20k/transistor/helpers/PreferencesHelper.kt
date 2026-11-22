@@ -299,7 +299,7 @@ object PreferencesHelper {
     }
 
 
-    /* Saves the selected station list tab (0 = stations, 1 = favorites, 2 = discover) */
+    /* Saves the selected station list page (0 = discover, 1 = favorites, 2 = saved radios) */
     fun saveStationListTab(tab: Int) {
         sharedPreferences.edit {
             putInt(Keys.PREF_STATION_LIST_TAB, tab)
@@ -307,11 +307,26 @@ object PreferencesHelper {
     }
 
 
-    /* Loads the selected station list tab - migrates the old favorites-only flag once */
+    /* Loads the selected station list page - migrates old tab orders once */
     fun loadStationListTab(): Int {
-        val saved: Int = sharedPreferences.getInt(Keys.PREF_STATION_LIST_TAB, -1)
-        if (saved != -1) return saved
-        return if (sharedPreferences.getBoolean(Keys.PREF_STATION_LIST_TAB_FAVORITES, false)) 1 else 0
+        migrateStationListTabOrderIfNeeded()
+        return sharedPreferences.getInt(Keys.PREF_STATION_LIST_TAB, Keys.PAGE_DISCOVER)
+    }
+
+
+    /* Migrates the saved tab to the new page order (discover, favorites, saved radios) exactly once */
+    private fun migrateStationListTabOrderIfNeeded() {
+        if (sharedPreferences.getBoolean(Keys.PREF_STATION_LIST_TAB_ORDER_MIGRATED, false)) return
+        // old order: 0 = stations, 1 = favorites, 2 = discover -> new order: 0 = discover, 1 = favorites, 2 = saved radios
+        val remapped: Int = when (sharedPreferences.getInt(Keys.PREF_STATION_LIST_TAB, -1)) {
+            0 -> Keys.PAGE_SAVED
+            2 -> Keys.PAGE_DISCOVER
+            else -> if (sharedPreferences.getBoolean(Keys.PREF_STATION_LIST_TAB_FAVORITES, false)) Keys.PAGE_FAVORITES else Keys.PAGE_DISCOVER
+        }
+        sharedPreferences.edit {
+            putInt(Keys.PREF_STATION_LIST_TAB, remapped)
+            putBoolean(Keys.PREF_STATION_LIST_TAB_ORDER_MIGRATED, true)
+        }
     }
 
 

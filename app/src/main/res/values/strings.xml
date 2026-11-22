@@ -149,13 +149,16 @@
     <string name="dialog_listening_statistics_reset">Reset</string>
     <string name="toast_listening_statistics_reset">Listening statistics cleared</string>
     <!-- Station List Tabs -->
-    <string name="tab_station_list">Radio Stations</string>
+    <string name="tab_station_list">Saved Radios</string>
     <string name="tab_station_favorites">Favorites</string>
     <string name="favorites_empty_title">No favorites yet</string>
     <string name="favorites_empty_body">Tap the star on a radio station and it will show up here.</string>
     <string name="favorites_empty_browse_button">Browse radio stations</string>
     <!-- Discover -->
     <string name="tab_discover">Discover</string>
+
+    <!-- Description of the preview (listen before saving) button in a discover result row -->
+    <string name="descr_discover_preview_button">Preview station</string>
     <string name="discover_error">Could not load stations. Check your connection and tap a genre to try again.</string>
     <string name="discover_station_added">Added %1$s</string>
     <!-- Onboarding -->

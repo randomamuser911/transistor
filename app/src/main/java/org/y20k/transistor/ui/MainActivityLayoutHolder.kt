@@ -211,7 +211,6 @@ data class MainActivityLayoutHolder (var rootView: View) : MainFragmentLayoutHol
 
     /* Updates the player views */
     fun updatePlayerViews(context: Context, station: Station, isPlaying: Boolean) {
-
         // set default metadata views, when playback has stopped
         if (!isPlaying) {
             metadataView.text = station.name
@@ -254,6 +253,16 @@ data class MainActivityLayoutHolder (var rootView: View) : MainFragmentLayoutHol
         playerCopyMetadataButtonView.setOnClickListener { copyToClipboard(context, playerMetadataHistoryView.text) }
         playerSheetStationMetadata.setOnClickListener { copyToClipboard(context, playerSheetStationMetadata.text) }
 
+    }
+
+
+    /* Updates the player views for a preview stream that is not part of the collection */
+    fun updatePreviewViews(stationName: String) {
+        stationNameView.text = stationName
+        metadataView.text = stationName
+        playerSheetStationName.text = stationName
+        playerSheetStationMetadata.text = stationName
+        playerSheetStationMetadata.isSelected = true
     }
 
 

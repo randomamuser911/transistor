@@ -19,7 +19,7 @@
         android:singleLine="true"
         android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
         android:textColor="?attr/colorOnSurface"
-        app:layout_constraintEnd_toStartOf="@+id/discover_add_state_icon"
+        app:layout_constraintEnd_toStartOf="@+id/discover_preview_button"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="@string/sample_text_station_name" />
@@ -37,10 +37,23 @@
         app:layout_constraintTop_toBottomOf="@+id/discover_station_name"
         tools:text="@string/sample_text_steam_url" />
 
+    <ImageButton
+        android:id="@+id/discover_preview_button"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/descr_discover_preview_button"
+        android:src="@drawable/ic_play_circle_outline_36dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/discover_add_state_icon"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="?attr/colorPrimary" />
+
     <ImageView
         android:id="@+id/discover_add_state_icon"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:contentDescription="@null"
         app:tint="?attr/colorPrimary"
         app:layout_constraintBottom_toBottomOf="parent"

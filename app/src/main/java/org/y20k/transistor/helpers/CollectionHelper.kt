@@ -374,6 +374,30 @@ object CollectionHelper {
     }
 
 
+    /* Creates a MediaItem for a stream that is not part of the collection - used for previews in Discover */
+    fun buildPreviewMediaItem(context: Context, stationName: String, streamUri: String): MediaItem {
+        // put uri in RequestMetadata - the player's media source factory reads it (same as buildMediaItem)
+        val requestMetadata = MediaItem.RequestMetadata.Builder().apply {
+            setMediaUri(streamUri.toUri())
+        }.build()
+        val mediaMetadata = MediaMetadata.Builder().apply {
+            setSubtitle(stationName)
+            setAlbumTitle(stationName)
+            setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+            setIsBrowsable(false)
+            setIsPlayable(true)
+            setArtworkData(UiHelper.getDefaultStationImageAsByteArray(context), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }.build()
+        // the stream uri doubles as the media id, so previews can be recognized by the UI
+        return MediaItem.Builder().apply {
+            setMediaId(streamUri)
+            setRequestMetadata(requestMetadata)
+            setUri(streamUri.toUri())
+            setMediaMetadata(mediaMetadata)
+        }.build()
+    }
+
+
     /* Returns the children stations under under root (simple media library structure: root > stations) */
     fun getChildren(context: Context, collection: Collection): List<MediaItem> {
         val mediaItems: MutableList<MediaItem> = mutableListOf()

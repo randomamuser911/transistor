@@ -70,9 +70,9 @@ fun MediaController.play(context: Context, stationPosition: Int) {
 }
 
 
-/* Starts playback with of a stream url */
-fun MediaController.playStreamDirectly(streamUri: String) {
-    sendCustomCommand(SessionCommand(Keys.CMD_PLAY_STREAM, Bundle.EMPTY), bundleOf(Pair(Keys.KEY_STREAM_URI, streamUri)))
+/* Starts playback with of a stream url - plays the stream without adding it to the collection */
+fun MediaController.playStreamDirectly(streamUri: String, stationName: String = String()) {
+    sendCustomCommand(SessionCommand(Keys.CMD_PLAY_STREAM, Bundle.EMPTY), bundleOf(Pair(Keys.KEY_STREAM_URI, streamUri), Pair(Keys.KEY_STREAM_NAME, stationName)))
 }
 
 

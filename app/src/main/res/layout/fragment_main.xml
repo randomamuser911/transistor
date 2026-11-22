@@ -18,10 +18,10 @@
         app:tabRippleColor="?attr/colorControlHighlight">
 
         <com.google.android.material.tabs.TabItem
-            android:id="@+id/station_tab_stations"
+            android:id="@+id/station_tab_discover"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_station_list" />
+            android:text="@string/tab_discover" />
 
         <com.google.android.material.tabs.TabItem
             android:id="@+id/station_tab_favorites"
@@ -31,45 +31,29 @@
             android:text="@string/tab_station_favorites" />
 
         <com.google.android.material.tabs.TabItem
-            android:id="@+id/station_tab_discover"
+            android:id="@+id/station_tab_stations"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tab_discover" />
+            android:text="@string/tab_station_list" />
 
     </com.google.android.material.tabs.TabLayout>
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
-        android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="?attr/colorSurface"
         tools:context="org.y20k.transistor.MainFragment">
 
-        <!-- STATION LIST -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/station_list"
+        <!-- PAGES: Discover, Favorites, Saved Radios - swipe horizontally to switch -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/station_pages"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:paddingBottom="96dp"
-            android:clipToPadding="false"
-            android:visibility="visible"
-            tools:listitem="@layout/card_station"/>
-        <!-- make room for the player => paddingBottom = Keys.PLAYER_HEIGHT + Keys.PLAYER_BOTTOM_MARGIN) -->
+            android:layout_height="match_parent" />
 
         <!-- ONBOARDING -->
         <include
             layout="@layout/element_onboarding"
-            android:visibility="gone" />
-
-        <!-- FAVORITES EMPTY STATE -->
-        <include
-            layout="@layout/element_favorites_empty"
-            android:visibility="gone" />
-
-        <!-- DISCOVER -->
-        <include
-            layout="@layout/element_discover"
             android:visibility="gone" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>

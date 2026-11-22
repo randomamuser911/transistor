@@ -67,6 +67,7 @@ object Keys {
     const val KEY_DOWNLOAD_WORK_REQUEST: String = "DOWNLOAD_WORK_REQUEST"
     const val KEY_SAVE_INSTANCE_STATE_STATION_LIST: String = "SAVE_INSTANCE_STATE_STATION_LIST"
     const val KEY_STREAM_URI: String = "STREAM_URI"
+    const val KEY_STREAM_NAME: String = "STREAM_NAME"
     const val KEY_ORIGINAL_ARTWORK_URI: String = "ORIGINAL_ARTWORK_URI"
 
     // custom MediaController commands
@@ -105,7 +106,13 @@ object Keys {
     const val PREF_EQUALIZER_BAND_LEVELS: String = "EQUALIZER_BAND_LEVELS"
     const val PREF_STATION_LIST_TAB_FAVORITES: String = "STATION_LIST_TAB_FAVORITES"
     const val PREF_STATION_LIST_TAB: String = "STATION_LIST_TAB"
+    const val PREF_STATION_LIST_TAB_ORDER_MIGRATED: String = "STATION_LIST_TAB_ORDER_MIGRATED"
     const val PREF_DISCOVER_GENRE: String = "DISCOVER_GENRE"
+
+    // station list pages - Discover, Favorites, Saved Radios (also the ViewPager2 page order)
+    const val PAGE_DISCOVER: Int = 0
+    const val PAGE_FAVORITES: Int = 1
+    const val PAGE_SAVED: Int = 2
 
     /* Genres offered in the Discover tab - empty string means "Popular" (no tag filter) */
     val DISCOVER_GENRES: List<String> = listOf(

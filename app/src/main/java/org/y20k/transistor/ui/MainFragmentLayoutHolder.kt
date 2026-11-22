@@ -15,6 +15,7 @@
 package org.y20k.transistor.ui
 
 import android.content.Context
+import android.view.LayoutInflater
 import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.Group
@@ -29,6 +30,7 @@ import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.tabs.TabLayout
@@ -55,16 +57,26 @@ data class MainFragmentLayoutHolder(var rootView: View) {
 
     /* Main class variables */
     private lateinit var systemBars: Insets
-    var recyclerView: RecyclerView
-    val layoutManager: LinearLayoutManager
     val stationTabs: TabLayout
-    val favoritesEmptyLayout: View
-    val favoritesEmptyBrowseButton: MaterialButton
-    val discoverLayout: View
+    val viewPager: ViewPager2
+
+    /* The three pages of the pager - inflated here once and handed to the pager adapter */
+    val discoverPage: View
+    val favoritesPage: View
+    val savedPage: View
+
+    /* Views within the pages */
     val discoverChipGroup: ChipGroup
     val discoverRecyclerView: RecyclerView
     val discoverProgress: View
     val discoverError: View
+    val favoritesRecyclerView: RecyclerView
+    val favoritesEmptyLayout: View
+    val favoritesEmptyBrowseButton: MaterialButton
+    val savedRecyclerView: RecyclerView
+    val layoutManager: LinearLayoutManager
+    val favoritesLayoutManager: LinearLayoutManager
+
     private var onboardingLayout: ConstraintLayout
     private var onboardingQuoteViews: Group
     private var onboardingImportViews: Group
@@ -74,37 +86,49 @@ data class MainFragmentLayoutHolder(var rootView: View) {
     /* Init block */
     init {
         // find views
-        recyclerView = rootView.findViewById(R.id.station_list)
         stationTabs = rootView.findViewById(R.id.station_tabs)
-        favoritesEmptyLayout = rootView.findViewById(R.id.favorites_empty_layout)
-        favoritesEmptyBrowseButton = rootView.findViewById(R.id.favorites_empty_browse_button)
-        discoverLayout = rootView.findViewById(R.id.discover_layout)
-        discoverChipGroup = rootView.findViewById(R.id.discover_chip_group)
-        discoverRecyclerView = rootView.findViewById(R.id.discover_list)
-        discoverProgress = rootView.findViewById(R.id.discover_progress)
-        discoverError = rootView.findViewById(R.id.discover_error)
-        // set up RecyclerView of the Discover tab
-        discoverRecyclerView.layoutManager = LinearLayoutManager(rootView.context)
-        discoverRecyclerView.itemAnimator = DefaultItemAnimator()
+        viewPager = rootView.findViewById(R.id.station_pages)
         onboardingLayout = rootView.findViewById(R.id.onboarding_layout)
         onboardingQuoteViews = rootView.findViewById(R.id.onboarding_quote_views)
         onboardingImportViews = rootView.findViewById(R.id.onboarding_import_views)
 
-        // set up RecyclerView
+        // inflate the three pages once - the pager adapter wraps these views
+        val inflater: LayoutInflater = LayoutInflater.from(rootView.context)
+        discoverPage = inflater.inflate(R.layout.element_discover, viewPager, false)
+        favoritesPage = inflater.inflate(R.layout.page_station_list, viewPager, false)
+        savedPage = inflater.inflate(R.layout.page_station_list, viewPager, false)
+
+        // find views - Discover page
+        discoverChipGroup = discoverPage.findViewById(R.id.discover_chip_group)
+        discoverRecyclerView = discoverPage.findViewById(R.id.discover_list)
+        discoverProgress = discoverPage.findViewById(R.id.discover_progress)
+        discoverError = discoverPage.findViewById(R.id.discover_error)
+        discoverRecyclerView.layoutManager = LinearLayoutManager(rootView.context)
+        discoverRecyclerView.itemAnimator = DefaultItemAnimator()
+
+        // find views - Favorites page
+        favoritesRecyclerView = favoritesPage.findViewById(R.id.station_list)
+        favoritesEmptyLayout = favoritesPage.findViewById(R.id.favorites_empty_layout)
+        favoritesEmptyBrowseButton = favoritesPage.findViewById(R.id.favorites_empty_browse_button)
+        favoritesLayoutManager = CustomLayoutManager(rootView.context)
+        favoritesRecyclerView.layoutManager = favoritesLayoutManager
+        favoritesRecyclerView.itemAnimator = DefaultItemAnimator()
+
+        // find views - Saved Radios page
+        savedRecyclerView = savedPage.findViewById(R.id.station_list)
         layoutManager = CustomLayoutManager(rootView.context)
-        recyclerView.layoutManager = layoutManager
-        recyclerView.itemAnimator = DefaultItemAnimator()
+        savedRecyclerView.layoutManager = layoutManager
+        savedRecyclerView.itemAnimator = DefaultItemAnimator()
 
-//        // set initial focus on the station list (focus for keyboard navigation) // todo: remove, this seems not to be necessary
-//        recyclerView.requestFocus()
-
-        // add scroll listener to detect when list is being dragged
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+        // add scroll listener to detect when one of the station lists is being dragged
+        val scrollListener = object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 super.onScrollStateChanged(recyclerView, newState)
                 stationListDragListener?.onStationListDragStateChanged(newState)
             }
-        })
+        }
+        savedRecyclerView.addOnScrollListener(scrollListener)
+        favoritesRecyclerView.addOnScrollListener(scrollListener)
 
         // set up edge to edge display
         setupEdgeToEdge()
@@ -114,18 +138,6 @@ data class MainFragmentLayoutHolder(var rootView: View) {
     fun setListDragListener(listener: StationListDragListener) {
         stationListDragListener = listener
     }
-
-
-//    /* Toggle the Import Running indicator  */
-//    fun toggleImportingStationViews() {
-//        if (onboardingImportViews.visibility == View.INVISIBLE) {
-//            onboardingImportViews.isVisible = true
-//            onboardingQuoteViews.isVisible = false
-//        } else {
-//            onboardingImportViews.isVisible = false
-//            onboardingQuoteViews.isVisible = true
-//        }
-//    }
 
 
     /* Toggles visibility of the onboarding screen */
@@ -152,16 +164,22 @@ data class MainFragmentLayoutHolder(var rootView: View) {
                 right = systemBars.right
             )
             // update the list padding - the first item sits right below the tabs and there is enough room at the bottom to show the player
-            recyclerView.updatePadding(
+            val bottomPadding: Int = systemBars.bottom + ((Keys.PLAYER_HEIGHT + Keys.PLAYER_BOTTOM_MARGIN) * UiHelper.getDensityScalingFactor(rootView.context)).toInt()
+            savedRecyclerView.updatePadding(
                 left = systemBars.left,
                 right = systemBars.right,
-                bottom = systemBars.bottom + ((Keys.PLAYER_HEIGHT + Keys.PLAYER_BOTTOM_MARGIN) * UiHelper.getDensityScalingFactor(rootView.context)).toInt()
+                bottom = bottomPadding
+            )
+            favoritesRecyclerView.updatePadding(
+                left = systemBars.left,
+                right = systemBars.right,
+                bottom = bottomPadding
             )
             // same bottom padding for the Discover list
             discoverRecyclerView.updatePadding(
                 left = systemBars.left,
                 right = systemBars.right,
-                bottom = systemBars.bottom + ((Keys.PLAYER_HEIGHT + Keys.PLAYER_BOTTOM_MARGIN) * UiHelper.getDensityScalingFactor(rootView.context)).toInt()
+                bottom = bottomPadding
             )
             // update the onboarding layout margin to position it below the status bar and beside the navigation bar
             onboardingLayout.updateLayoutParams<CoordinatorLayout.LayoutParams> {
@@ -186,6 +204,5 @@ data class MainFragmentLayoutHolder(var rootView: View) {
     /*
      * End of inner class
      */
-
 
 }

@@ -141,6 +141,21 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
     }
 
 
+    /* Translates a position within the full collection into an adapter position - returns -1 if the station is not displayed */
+    fun getDisplayPosition(originalPosition: Int): Int {
+        return displayIndices.indexOf(originalPosition)
+    }
+
+
+    /* Resets the swipe state of the card at the given original position */
+    fun resetStationSwipe(originalPosition: Int) {
+        val displayPosition: Int = getDisplayPosition(originalPosition)
+        if (displayPosition != -1) {
+            notifyItemChanged(displayPosition)
+        }
+    }
+
+
     /* Overrides onAttachedToRecyclerView */
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
@@ -496,18 +511,19 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
 
     /* Removes a station from collection */
     fun removeStation(context: Context, position: Int) {
+        if (position !in collection.stations.indices) return
         val newCollection = collection.deepCopy()
         // delete images assets
         CollectionHelper.deleteStationImages(context, newCollection.stations[position])
         // remove station from collection
         newCollection.stations.removeAt(position)
         collection = newCollection
+        // rebuild the position map BEFORE notifying - the adapter reports its item count from it
+        // and notifyItemRemoved against a stale count crashes the next RecyclerView layout pass
+        rebuildDisplayIndices()
         // update list
         when (favoritesOnly) {
-            true -> {
-                rebuildDisplayIndices()
-                notifyDataSetChanged()
-            }
+            true -> notifyDataSetChanged()
             false -> notifyItemRemoved(position)
         }
         // save collection and broadcast changes
@@ -517,15 +533,17 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
 
     /* Show the delete station dialog */
     fun showDeleteStationDialog(yesNoDialogListener: YesNoDialog.YesNoDialogListener, position: Int) {
-        val dialogMessage: String = "${context.getString(R.string.dialog_yes_no_message_remove_station)}\n\n- ${collection.stations[position].name}"
+        val station: Station = collection.stations.getOrNull(position) ?: return
+        val dialogMessage: String = "${context.getString(R.string.dialog_yes_no_message_remove_station)}\n\n- ${station.name}"
         YesNoDialog(yesNoDialogListener).show(context = context, type = Keys.DIALOG_REMOVE_STATION, messageString = dialogMessage, yesButton = R.string.dialog_yes_no_positive_button_remove_station, payload = position)
     }
 
 
     /* Toggles starred status of a station */
     fun toggleStarredStation(context: Context, position: Int) {
+        if (position !in collection.stations.indices) return
         // update view (reset "swipe" state of station card)
-        notifyItemChanged(position)
+        resetStationSwipe(position)
         // mark starred
         val stationUuid: String = collection.stations[position].uuid
         collection.stations[position].apply { starred = !starred }

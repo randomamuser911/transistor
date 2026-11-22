@@ -1,7 +1,8 @@
 /*
  * MainFragment.kt
  * Implements the MainFragment class
- * MainFragment is the fragment that hosts Transistor's list of stations
+ * MainFragment is the fragment that hosts Transistor's three list pages:
+ * Discover, Favorites and Saved Radios
  *
  * This file is part of
  * TRANSISTOR - Radio App for Android
@@ -26,6 +27,7 @@ import android.os.Parcelable
 import android.provider.MediaStore
 import android.util.Log
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -41,14 +43,15 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.transition.MaterialSharedAxis
 import com.google.android.material.chip.Chip
+import com.google.android.material.tabs.TabLayoutMediator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import org.y20k.transistor.collection.CollectionAdapter
 import org.y20k.transistor.collection.CollectionViewModel
@@ -63,7 +66,6 @@ import org.y20k.transistor.helpers.DownloadHelper
 import org.y20k.transistor.helpers.FileHelper
 import org.y20k.transistor.helpers.NetworkHelper
 import org.y20k.transistor.helpers.PreferencesHelper
-import com.google.android.material.tabs.TabLayout
 import org.y20k.transistor.helpers.UiHelper
 import org.y20k.transistor.helpers.UpdateHelper
 import org.y20k.transistor.search.DiscoverAdapter
@@ -90,8 +92,10 @@ class MainFragment: Fragment(),
     /* Main class variables */
     lateinit var layout: MainFragmentLayoutHolder
     private lateinit var collectionViewModel: CollectionViewModel
-    private lateinit var collectionAdapter: CollectionAdapter
+    private lateinit var savedStationsAdapter: CollectionAdapter
+    private lateinit var favoritesAdapter: CollectionAdapter
     private lateinit var discoverAdapter: DiscoverAdapter
+    private var pendingDeleteAdapter: CollectionAdapter? = null
     private var radioBrowserSearch: RadioBrowserSearch? = null
     private var discoverLoaded: Boolean = false
     private var selectedDiscoverGenre: String = PreferencesHelper.loadDiscoverGenre()
@@ -123,8 +127,9 @@ class MainFragment: Fragment(),
         // create view model and observe changes in collection view model
         collectionViewModel = ViewModelProvider(this)[CollectionViewModel::class.java]
 
-        // create collection adapter
-        collectionAdapter = CollectionAdapter(requireContext(), this as CollectionAdapter.CollectionAdapterListener, this as YesNoDialog.YesNoDialogListener)
+        // create the adapters of the two station list pages
+        savedStationsAdapter = CollectionAdapter(requireContext(), this as CollectionAdapter.CollectionAdapterListener, this as YesNoDialog.YesNoDialogListener)
+        favoritesAdapter = CollectionAdapter(requireContext(), this as CollectionAdapter.CollectionAdapterListener, this as YesNoDialog.YesNoDialogListener)
     }
 
 
@@ -260,6 +265,7 @@ class MainFragment: Fragment(),
         pickImage()
     }
 
+
     /* Overrides onStationCardTapped from CollectionAdapterListener */
     override fun onStationCardTapped() {
         val mainActivity = activity as? BaseMainActivity
@@ -276,19 +282,16 @@ class MainFragment: Fragment(),
                 when (dialogResult) {
                     // user tapped remove station
                     true -> {
-                        collectionAdapter.removeStation(requireContext(), payload)
-                        // Notify the activity that a station was removed
-                        val mainActivity = activity as? BaseMainActivity
-                        if (mainActivity != null) {
-                            val position = PreferencesHelper.loadLastPlayedStationPosition()
-                            if (position == payload) {
-                                // The currently playing station was removed
-                                mainActivity.onPlayButtonTapped(position)
-                            }
-                        }
+                        pendingDeleteAdapter?.removeStation(requireContext(), payload)
+                        pendingDeleteAdapter = null
+                        // stop playback if the removed station is the one currently playing
+                        (activity as? BaseMainActivity)?.stopPlaybackIfPlaying(payload)
                     }
                     // user tapped cancel
-                    false -> collectionAdapter.notifyItemChanged(payload)
+                    false -> {
+                        pendingDeleteAdapter?.resetStationSwipe(payload)
+                        pendingDeleteAdapter = null
+                    }
                 }
             }
             // handle result from the restore collection dialog
@@ -307,65 +310,110 @@ class MainFragment: Fragment(),
 
     /* Sets up views and connects tap listeners - first run */
     private fun initializeViews() {
-        // set adapter data source
-        layout.recyclerView.adapter = collectionAdapter
+        // the Saved Radios page shows the full list, the Favorites page starred stations only
+        layout.savedRecyclerView.adapter = savedStationsAdapter
+        layout.favoritesRecyclerView.adapter = favoritesAdapter
+        favoritesAdapter.setFavoritesOnly(true)
 
-        // enable swipe to delete
-        val swipeToDeleteHandler = object : UiHelper.SwipeToDeleteCallback(requireContext()) {
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                // ask user and delete station if confirmed
-                collectionAdapter.showDeleteStationDialog(this@MainFragment as YesNoDialog.YesNoDialogListener, collectionAdapter.getOriginalPosition(viewHolder.adapterPosition))
-            }
-        }
-        val swipeToDeleteItemTouchHelper = ItemTouchHelper(swipeToDeleteHandler)
-        swipeToDeleteItemTouchHelper.attachToRecyclerView(layout.recyclerView)
+        // enable swipe to delete and swipe to mark starred on both station lists
+        attachSwipeHelpers(layout.savedRecyclerView, savedStationsAdapter)
+        attachSwipeHelpers(layout.favoritesRecyclerView, favoritesAdapter)
 
-        // enable swipe to mark starred
-        val swipeToMarkStarredHandler =
-            object : UiHelper.SwipeToMarkStarredCallback(requireContext()) {
-                override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                    // mark card starred
-                    val adapterPosition: Int = collectionAdapter.getOriginalPosition(viewHolder.adapterPosition)
-                    collectionAdapter.toggleStarredStation(requireContext(), adapterPosition)
+        // touches that start on a station card belong to the card swipe gestures - keep the pager from stealing them
+        attachCardSwipeGuard(layout.savedRecyclerView)
+        attachCardSwipeGuard(layout.favoritesRecyclerView)
+
+        // hand the pre-built pages to the pager and keep all three pages alive
+        layout.viewPager.adapter = StationPagesAdapter()
+        layout.viewPager.offscreenPageLimit = 2
+
+        // tabs and pager stay in sync - swiping a page switches the tab and vice versa
+        TabLayoutMediator(layout.stationTabs, layout.viewPager) { tab, position ->
+            when (position) {
+                Keys.PAGE_DISCOVER -> tab.setText(R.string.tab_discover)
+                Keys.PAGE_FAVORITES -> {
+                    tab.setText(R.string.tab_station_favorites)
+                    tab.setIcon(R.drawable.ic_star_default_24dp)
                 }
+                else -> tab.setText(R.string.tab_station_list)
             }
-        val swipeToMarkStarredItemTouchHelper = ItemTouchHelper(swipeToMarkStarredHandler)
-        swipeToMarkStarredItemTouchHelper.attachToRecyclerView(layout.recyclerView)
+        }.attach()
 
-        // set up the station list tabs (stations / favorites)
-        initializeTabs()
-    }
-
-
-    /* Sets up the tabs that switch between all stations, favorites and discover */
-    private fun initializeTabs() {
-        // tab selection switches the visible content
-        layout.stationTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                PreferencesHelper.saveStationListTab(tab.position)
-                collectionAdapter.setFavoritesOnly(tab.position == 1)
+        // remember the selected page and refresh the page content on switches
+        layout.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                super.onPageSelected(position)
+                PreferencesHelper.saveStationListTab(position)
                 updateTabViews()
             }
-            override fun onTabUnselected(tab: TabLayout.Tab) { }
-            override fun onTabReselected(tab: TabLayout.Tab) { }
         })
-        // the browse button in the empty state switches back to all stations
+
+        // the browse button in the favorites empty state switches to the saved radios
         layout.favoritesEmptyBrowseButton.setOnClickListener {
-            layout.stationTabs.getTabAt(0)?.select()
+            layout.viewPager.setCurrentItem(Keys.PAGE_SAVED, true)
         }
-        // set up the Discover tab content
+
+        // set up the Discover page - genre chips and the list of results
         initializeDiscover()
-        // restore last selected tab (triggers onTabSelected when it differs from the default)
-        val savedTab: Int = PreferencesHelper.loadStationListTab().coerceIn(0, layout.stationTabs.tabCount - 1)
-        if (savedTab != 0) {
-            layout.stationTabs.getTabAt(savedTab)?.select()
-        } else {
-            updateTabViews()
-        }
+
+        // restore last selected page
+        val savedPage: Int = PreferencesHelper.loadStationListTab().coerceIn(Keys.PAGE_DISCOVER, Keys.PAGE_SAVED)
+        layout.viewPager.setCurrentItem(savedPage, false)
+        updateTabViews()
     }
 
 
-    /* Sets up the Discover tab - genre chips and the list of results */
+    /* Attaches the swipe-to-delete and swipe-to-star helpers to one of the station lists */
+    private fun attachSwipeHelpers(recyclerView: RecyclerView, adapter: CollectionAdapter) {
+        // swipe to delete
+        val swipeToDeleteHandler = object : UiHelper.SwipeToDeleteCallback(requireContext()) {
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                // ignore stale callbacks - the view holder is already gone
+                if (viewHolder.adapterPosition == RecyclerView.NO_POSITION) return
+                // remember the list that was swiped and ask the user
+                pendingDeleteAdapter = adapter
+                adapter.showDeleteStationDialog(this@MainFragment as YesNoDialog.YesNoDialogListener, adapter.getOriginalPosition(viewHolder.adapterPosition))
+            }
+        }
+        ItemTouchHelper(swipeToDeleteHandler).attachToRecyclerView(recyclerView)
+
+        // swipe to mark starred
+        val swipeToMarkStarredHandler = object : UiHelper.SwipeToMarkStarredCallback(requireContext()) {
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                // ignore stale callbacks - the view holder is already gone
+                if (viewHolder.adapterPosition == RecyclerView.NO_POSITION) return
+                // mark card starred
+                adapter.toggleStarredStation(requireContext(), adapter.getOriginalPosition(viewHolder.adapterPosition))
+            }
+        }
+        ItemTouchHelper(swipeToMarkStarredHandler).attachToRecyclerView(recyclerView)
+    }
+
+
+    /* Blocks the ViewPager2 from intercepting touches that start on a station card - those belong to the card swipe gestures. Swiping elsewhere on a page switches pages. */
+    private fun attachCardSwipeGuard(recyclerView: RecyclerView) {
+        recyclerView.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+            override fun onInterceptTouchEvent(recyclerView: RecyclerView, event: MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                        val child: View? = recyclerView.findChildViewUnder(event.x, event.y)
+                        val isStationCard: Boolean = child != null && recyclerView.getChildViewHolder(child).itemViewType == Keys.VIEW_TYPE_STATION
+                        recyclerView.parent.requestDisallowInterceptTouchEvent(isStationCard)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> recyclerView.parent.requestDisallowInterceptTouchEvent(false)
+                }
+                // never intercept - only manage the disallow flag for the parent
+                return false
+            }
+
+            override fun onTouchEvent(recyclerView: RecyclerView, event: MotionEvent) { /* do nothing */ }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) { /* do nothing */ }
+        })
+    }
+
+
+    /* Sets up the Discover page - genre chips and the list of results */
     private fun initializeDiscover() {
         // adapter and list
         discoverAdapter = DiscoverAdapter(this)
@@ -396,7 +444,7 @@ class MainFragment: Fragment(),
         // "Popular" lists the most clicked stations across all genres
         val tag: String = if (selectedDiscoverGenre == Keys.DISCOVER_GENRES.first()) String() else selectedDiscoverGenre.lowercase()
         layout.discoverProgress.isVisible = true
-        layout.discoverError.isGone = true
+        layout.discoverError.isVisible = false
         if (radioBrowserSearch == null) radioBrowserSearch = RadioBrowserSearch(this)
         radioBrowserSearch?.searchStation(requireContext(), tag, Keys.SEARCH_TYPE_BY_TAG)
     }
@@ -416,8 +464,8 @@ class MainFragment: Fragment(),
         // keep only stations with a playable stream that were online at the last check
         discoverAdapter.setResults(results.filter { it.url_resolved.isNotEmpty() && it.lastcheckok == 1 })
         discoverLoaded = true
-        layout.discoverProgress.isGone = true
-        layout.discoverError.isGone = true
+        layout.discoverProgress.isVisible = false
+        layout.discoverError.isVisible = false
         updateDiscoverAddedUuids()
     }
 
@@ -425,7 +473,7 @@ class MainFragment: Fragment(),
     /* Overrides onRadioBrowserSearchError from RadioBrowserSearchListener */
     override fun onRadioBrowserSearchError() {
         if (!this::layout.isInitialized) return
-        layout.discoverProgress.isGone = true
+        layout.discoverProgress.isVisible = false
         layout.discoverError.isVisible = true
     }
 
@@ -440,18 +488,34 @@ class MainFragment: Fragment(),
     }
 
 
-    /* Toggles the views of the three tabs depending on the selected tab and the collection state */
+    /* Overrides onDiscoverPreviewTapped from DiscoverAdapterListener - plays the stream without saving it */
+    override fun onDiscoverPreviewTapped(result: RadioBrowserResult) {
+        val mainActivity = activity as? BaseMainActivity ?: return
+        if (mainActivity.getCurrentPreviewStreamUri() == result.url_resolved) {
+            // tapping the preview button of a running preview stops it
+            mainActivity.stopPreviewStream()
+            discoverAdapter.setPreviewStreamUri(null)
+        } else {
+            mainActivity.playPreviewStream(result.name, result.url_resolved)
+            discoverAdapter.setPreviewStreamUri(result.url_resolved)
+        }
+    }
+
+
+    /* Toggles the views of the three pages depending on the selected page and the collection state */
     fun updateTabViews() {
         if (!this::layout.isInitialized) return
-        val selectedTab: Int = layout.stationTabs.selectedTabPosition
+        val currentPage: Int = layout.viewPager.currentItem
         val favoritesCount: Int = collection.stations.count { it.starred }
         layout.stationTabs.isVisible = collection.stations.isNotEmpty()
-        layout.favoritesEmptyLayout.isVisible = selectedTab == 1 && favoritesCount == 0 && collection.stations.isNotEmpty()
-        layout.recyclerView.isVisible = selectedTab != 2 && collection.stations.isNotEmpty()
-        layout.discoverLayout.isVisible = selectedTab == 2 && collection.stations.isNotEmpty()
+        layout.favoritesEmptyLayout.isVisible = currentPage == Keys.PAGE_FAVORITES && favoritesCount == 0 && collection.stations.isNotEmpty()
         updateDiscoverAddedUuids()
-        // load the discover list the first time the tab becomes visible
-        if (layout.discoverLayout.isVisible && !discoverLoaded) {
+        // keep the preview button state in sync with actual playback
+        if (this::discoverAdapter.isInitialized) {
+            discoverAdapter.setPreviewStreamUri((activity as? BaseMainActivity)?.getCurrentPreviewStreamUri())
+        }
+        // load the discover list the first time the page becomes visible
+        if (currentPage == Keys.PAGE_DISCOVER && !discoverLoaded) {
             loadDiscoverResults()
         }
     }
@@ -604,7 +668,7 @@ class MainFragment: Fragment(),
 
         if (updateCollection) {
             arguments?.putBoolean(Keys.ARG_UPDATE_COLLECTION, false)
-            val updateHelper: UpdateHelper = UpdateHelper(requireContext(), collectionAdapter, collection)
+            val updateHelper: UpdateHelper = UpdateHelper(requireContext(), savedStationsAdapter, collection)
             updateHelper.updateCollection()
         }
         if (updateStationImages) {
@@ -624,5 +688,40 @@ class MainFragment: Fragment(),
             }
         }
     }
+
+
+    /*
+     * Inner class: Adapter that hands the three pre-built pages to the ViewPager2
+     */
+    private inner class StationPagesAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+        /* Overrides onCreateViewHolder */
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val page: View = when (viewType) {
+                Keys.PAGE_DISCOVER -> layout.discoverPage
+                Keys.PAGE_FAVORITES -> layout.favoritesPage
+                else -> layout.savedPage
+            }
+            return object : RecyclerView.ViewHolder(page) {}
+        }
+
+        /* Overrides onBindViewHolder */
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            // nothing to bind - the pages are static containers
+        }
+
+        /* Overrides getItemViewType */
+        override fun getItemViewType(position: Int): Int {
+            return position
+        }
+
+        /* Overrides getItemCount */
+        override fun getItemCount(): Int {
+            return 3
+        }
+    }
+    /*
+     * End of inner class
+     */
 
 }

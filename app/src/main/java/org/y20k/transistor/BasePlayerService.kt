@@ -437,6 +437,7 @@ abstract class BasePlayerService: MediaLibraryService() {
                 builder.add(SessionCommand(Keys.CMD_REQUEST_SLEEP_TIMER_RUNNING, Bundle.EMPTY))
                 builder.add(SessionCommand(Keys.CMD_REQUEST_SLEEP_TIMER_REMAINING, Bundle.EMPTY))
                 builder.add(SessionCommand(Keys.CMD_REQUEST_METADATA_HISTORY, Bundle.EMPTY))
+                builder.add(SessionCommand(Keys.CMD_PLAY_STREAM, Bundle.EMPTY))
             }.build()
             // let untrusted controllers (third-party widgets, launchers) play, pause and switch stations
             val playerCommands: Player.Commands = if (controller.isTrusted) {
@@ -502,6 +503,18 @@ abstract class BasePlayerService: MediaLibraryService() {
                     val resultBundle = Bundle()
                     resultBundle.putStringArrayList(Keys.EXTRA_METADATA_HISTORY, ArrayList(metadataHistory))
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, resultBundle))
+                }
+                Keys.CMD_PLAY_STREAM -> {
+                    // play a stream without adding it to the collection - used for previews in Discover
+                    val streamUri: String = args.getString(Keys.KEY_STREAM_URI) ?: String()
+                    val stationName: String = args.getString(Keys.KEY_STREAM_NAME) ?: String()
+                    if (streamUri.isNotEmpty()) {
+                        val previewItem: MediaItem = CollectionHelper.buildPreviewMediaItem(this@BasePlayerService, stationName, streamUri)
+                        player.setMediaItem(previewItem)
+                        player.prepare()
+                        player.play()
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
             }
             return super.onCustomCommand(session, controller, customCommand, args)
@@ -837,8 +850,12 @@ abstract class BasePlayerService: MediaLibraryService() {
             // store state of playback
             val currentMediaId: String = player.currentMediaItem?.mediaId ?: String()
             PreferencesHelper.saveIsPlaying(isPlaying)
-            PreferencesHelper.saveCurrentStationPosition(player.currentMediaItemIndex)
-            PreferencesHelper.saveCurrentStationId(currentMediaId)
+            // previews are not part of the collection - only persist positions of collection stations
+            val currentStationPosition: Int = CollectionHelper.getStationPosition(collection, currentMediaId)
+            if (currentStationPosition != -1) {
+                PreferencesHelper.saveCurrentStationPosition(currentStationPosition)
+                PreferencesHelper.saveCurrentStationId(currentMediaId)
+            }
             // reset restart counter
             playbackRestartCounter = 0
             // listening statistics

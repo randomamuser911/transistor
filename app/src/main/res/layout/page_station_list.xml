@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One page of the station list pager - inflated for both the Favorites and the
+     Saved Radios page. The favorites empty state is only used by the Favorites page. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/station_list_page"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/station_list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingBottom="96dp"
+        android:clipToPadding="false"
+        android:visibility="visible"
+        tools:listitem="@layout/card_station" />
+
+    <!-- FAVORITES EMPTY STATE -->
+    <include
+        layout="@layout/element_favorites_empty"
+        android:visibility="gone" />
+
+</FrameLayout>

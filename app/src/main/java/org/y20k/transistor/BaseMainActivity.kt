@@ -27,6 +27,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionResult
@@ -76,6 +77,7 @@ abstract class BaseMainActivity : AppCompatActivity(), SharedPreferences.OnShare
     private val controller: MediaController? get() = if (controllerFuture.isDone) controllerFuture.get() else null
     private var playerState: PlayerState = PlayerState()
     private val handler: Handler = Handler(Looper.getMainLooper())
+    private var currentPreviewStreamUri: String? = null
 
 
     /* Overrides onCreate from AppCompatActivity */
@@ -283,17 +285,71 @@ abstract class BaseMainActivity : AppCompatActivity(), SharedPreferences.OnShare
 
     /* Handles play button tap */
     fun onPlayButtonTapped(stationPosition: Int) {
-        // CASE: the selected station is playing
+        val isLoading: Boolean = controller?.playWhenReady == true && controller?.isPlaying == false
+        when {
+            // CASE: a preview is loaded and the player controls were tapped (station cards pass a real position) - toggle the preview
+            currentPreviewStreamUri != null && stationPosition == playerState.stationPosition -> {
+                if (controller?.isPlaying == true) {
+                    controller?.pause()
+                } else {
+                    layout.showBufferingIndicator(buffering = true)
+                    controller?.play()
+                }
+            }
+            // CASE: the selected station is playing
+            controller?.isPlaying == true && stationPosition == playerState.stationPosition -> {
+                // stop playback
+                controller?.pause()
+            }
+            // CASE: the selected station is still loading - a second tap cancels the loading
+            isLoading && stationPosition == playerState.stationPosition -> {
+                controller?.pause()
+                layout.showBufferingIndicator(buffering = false)
+                layout.togglePlayButton(isPlaying = false)
+            }
+            // CASE: the selected station is not playing (another station might be playing)
+            else -> {
+                playerState.stationPosition = stationPosition
+                // playing a collection station ends a running preview
+                currentPreviewStreamUri = null
+                // connect the player and show the buffering state right away - streams need a moment to buffer
+                layout.showBufferingIndicator(buffering = controller != null)
+                controller?.play(this, stationPosition)
+            }
+        }
+    }
+
+
+    /* Stops playback if the station at the given position is currently playing */
+    fun stopPlaybackIfPlaying(stationPosition: Int) {
         if (controller?.isPlaying == true && stationPosition == playerState.stationPosition) {
-            // stop playback
             controller?.pause()
         }
-        // CASE: the selected station is not playing (another station might be playing)
-        else {
-            playerState.stationPosition = stationPosition
-            // start playback
-            controller?.play(this, stationPosition)
-        }
+    }
+
+
+    /* Plays a stream without adding it to the collection - used for previews in Discover */
+    fun playPreviewStream(stationName: String, streamUri: String) {
+        playerState.stationPosition = -1
+        currentPreviewStreamUri = streamUri
+        // connect the player and show the buffering state right away
+        layout.showBufferingIndicator(buffering = controller != null)
+        controller?.playStreamDirectly(streamUri, stationName)
+    }
+
+
+    /* Stops a running preview */
+    fun stopPreviewStream() {
+        currentPreviewStreamUri = null
+        controller?.pause()
+        layout.showBufferingIndicator(buffering = false)
+        layout.togglePlayButton(isPlaying = false)
+    }
+
+
+    /* Returns the stream uri of the preview that is currently playing - null if no preview plays */
+    fun getCurrentPreviewStreamUri(): String? {
+        return currentPreviewStreamUri?.takeIf { controller?.isPlaying == true }
     }
 
 
@@ -439,11 +495,36 @@ abstract class BaseMainActivity : AppCompatActivity(), SharedPreferences.OnShare
             }
         }
 
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            super.onPlaybackStateChanged(playbackState)
+
+            when (playbackState) {
+                // buffering - the stream is loading. Switching stations keeps playWhenReady
+                // true, so onPlayWhenReadyChanged never fires: this listener covers that case
+                Player.STATE_BUFFERING -> {
+                    if (controller?.playWhenReady == true) {
+                        layout.showBufferingIndicator(buffering = true)
+                    }
+                }
+                // ready, idle or ended - nothing is being loaded
+                else -> layout.showBufferingIndicator(buffering = false)
+            }
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             super.onPlayerError(error)
             layout.togglePlayButton(false)
             layout.showBufferingIndicator(false)
             // TODO: display Toast error message
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            super.onMediaItemTransition(mediaItem, reason)
+            // previews are not part of the collection - show their name instead of a station name
+            val previewUri: String? = currentPreviewStreamUri
+            if (previewUri != null && mediaItem?.mediaId == previewUri) {
+                layout.updatePreviewViews(mediaItem.mediaMetadata.subtitle?.toString() ?: String())
+            }
         }
     }
     /*
