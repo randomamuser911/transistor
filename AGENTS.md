@@ -2,6 +2,8 @@
 
 Fork of the Transistor Android radio app, reworking the UI with a dark-first theme and refreshed station list, tabs, and player.
 
+System map: [map/AGENTS.md](map/AGENTS.md) routes nouns, processes, and change impact.
+
 ## Layout
 
 - `app/src/main/java/org/y20k/transistor/`: app code (UI, collection, players, search, dialogs, helpers, extensions).
