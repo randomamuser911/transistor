@@ -86,20 +86,28 @@
             app:layout_constraintTop_toTopOf="@+id/station_icon"
             app:srcCompat="@drawable/ic_player_play_symbol_48dp" />
 
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/player_buffering_indicator"
+        <FrameLayout
+            android:id="@+id/player_buffering_container"
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:layout_marginEnd="8dp"
-            android:indeterminate="true"
-            android:visibility="invisible"
-            app:indicatorColor="?attr/colorOnPrimary"
-            app:indicatorSize="28dp"
             app:layout_constraintBottom_toBottomOf="@+id/station_icon"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/station_icon"
-            app:trackThickness="3dp"
-            tools:visibility="visible" />
+            app:layout_constraintTop_toTopOf="@+id/station_icon">
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/player_buffering_indicator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:visibility="invisible"
+                app:indicatorColor="?attr/colorOnPrimary"
+                app:indicatorSize="28dp"
+                app:trackThickness="3dp"
+                tools:visibility="visible" />
+
+        </FrameLayout>
 
         <androidx.constraintlayout.widget.Group
             android:id="@+id/playback_views"
