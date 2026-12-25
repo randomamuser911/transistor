@@ -78,6 +78,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.localbroadcastmanager)
     implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.preference)
     implementation(libs.androidx.viewpager2)

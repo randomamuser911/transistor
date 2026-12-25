@@ -1,23 +1,24 @@
 [versions]
-agp = "9.4.1"
-kotlin = "2.4.20"
+agp = "9.5.3"
+kotlin = "2.5.0"
 coroutines = "1.11.0"
 material = "1.14.0"
 appcompat = "1.8.0"
 constraintlayout = "2.2.2"
 swiperefreshlayout = "1.2.0"
-coreKtx = "1.19.0"
+coreKtx = "1.20.0"
+localbroadcastmanager = "1.1.0"
 activity = "1.13.0"
-palette = "1.0.0"
+palette = "1.1.0"
 preference = "1.2.1"
 viewpager2 = "1.1.0"
 media = "1.8.0"
 media3 = "1.11.1"
-navigation = "2.10.1"
-work = "2.11.2"
-gson = "2.14.0"
+navigation = "2.10.2"
+work = "2.12.0"
+gson = "2.15.0"
 volley = "1.2.1"
-glide = "5.0.9"
+glide = "5.0.10"
 
 [libraries]
 kotlin-stdlib-jdk8 = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib-jdk8", version.ref = "kotlin" }
@@ -28,6 +29,7 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 androidx-swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefreshlayout" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-localbroadcastmanager = { group = "androidx.localbroadcastmanager", name = "localbroadcastmanager", version.ref = "localbroadcastmanager" }
 androidx-activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activity" }
 androidx-palette-ktx = { group = "androidx.palette", name = "palette-ktx", version.ref = "palette" }
 androidx-preference = { group = "androidx.preference", name = "preference-ktx", version.ref = "preference" }
