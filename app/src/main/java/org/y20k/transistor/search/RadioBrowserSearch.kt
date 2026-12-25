@@ -67,22 +67,19 @@ class RadioBrowserSearch(private var radioBrowserSearchListener: RadioBrowserSea
 
 
     /* Searches station(s) on radio-browser.info */
-    fun searchStation(context: Context, query: String, searchType: Int) {
+    fun searchStation(context: Context, query: String, searchType: Int, countryCode: String = String()) {
         Log.v(TAG, "Search - Querying $radioBrowserApi for: $query")
 
-        // create queue and request
         requestQueue = Volley.newRequestQueue(context)
+        val countryFilter: String = if (countryCode.isNotEmpty()) "&countrycode=${Uri.encode(countryCode.uppercase())}" else String()
         val requestUrl: String
         when (searchType) {
-            // CASE: single station search - by radio browser UUID
             Keys.SEARCH_TYPE_BY_UUID -> requestUrl = "https://${radioBrowserApi}/json/stations/byuuid/${query}"
-            // CASE: discover - list stations by tag, sorted by popularity, online only
             Keys.SEARCH_TYPE_BY_TAG -> {
                 val tagFilter: String = if (query.isNotEmpty()) "&tagList=${Uri.encode(query)}" else String()
-                requestUrl = "https://${radioBrowserApi}/json/stations/search?order=clickcount&reverse=true&hidebroken=true&limit=100${tagFilter}"
+                requestUrl = "https://${radioBrowserApi}/json/stations/search?order=clickcount&reverse=true&hidebroken=true&limit=100${tagFilter}${countryFilter}"
             }
-            // CASE: multiple results search by search term
-            else -> requestUrl = "https://${radioBrowserApi}/json/stations/search?name=${query.replace(" ", "+")}"
+            else -> requestUrl = "https://${radioBrowserApi}/json/stations/search?name=${query.replace(" ", "+")}${countryFilter}"
         }
 
         // request data from request URL

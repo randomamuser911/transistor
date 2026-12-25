@@ -429,16 +429,16 @@ data class MainActivityLayoutHolder (var rootView: View) : MainFragmentLayoutHol
     }
 
 
-    /* Shows player */
     fun showPlayer(): Boolean {
+        playerCardView.isVisible = true
         playerPlaybackViews.visibility = View.VISIBLE
         return true
     }
 
 
-    /* Hides player */
     fun hidePlayer(): Boolean {
         playerPlaybackViews.visibility = View.GONE
+        playerCardView.isGone = true
         hidePlayerSheet()
         return true
     }

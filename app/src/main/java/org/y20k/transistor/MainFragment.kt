@@ -41,6 +41,7 @@ import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
@@ -58,10 +59,12 @@ import org.y20k.transistor.collection.CollectionViewModel
 import org.y20k.transistor.core.Collection
 import org.y20k.transistor.core.Station
 import org.y20k.transistor.dialogs.AddStationDialog
+import org.y20k.transistor.dialogs.CountryPickerDialog
 import org.y20k.transistor.dialogs.FindStationDialog
 import org.y20k.transistor.dialogs.YesNoDialog
 import org.y20k.transistor.helpers.BackupHelper
 import org.y20k.transistor.helpers.CollectionHelper
+import org.y20k.transistor.helpers.Countries
 import org.y20k.transistor.helpers.DownloadHelper
 import org.y20k.transistor.helpers.FileHelper
 import org.y20k.transistor.helpers.NetworkHelper
@@ -99,6 +102,7 @@ class MainFragment: Fragment(),
     private var radioBrowserSearch: RadioBrowserSearch? = null
     private var discoverLoaded: Boolean = false
     private var selectedDiscoverGenre: String = PreferencesHelper.loadDiscoverGenre()
+    private var selectedDiscoverCountry: String = PreferencesHelper.loadDiscoverCountry()
     private var collection: Collection = Collection()
     private var listLayoutState: Parcelable? = null
     private var tempStationUuid: String = String()
@@ -308,9 +312,10 @@ class MainFragment: Fragment(),
     }
 
 
-    /* Sets up views and connects tap listeners - first run */
     private fun initializeViews() {
-        // the Saved Radios page shows the full list, the Favorites page starred stations only
+        layout.headerSettingsButton.setOnClickListener {
+            it.findNavController().navigate(R.id.action_player_destination_to_settings_destination)
+        }
         layout.savedRecyclerView.adapter = savedStationsAdapter
         layout.favoritesRecyclerView.adapter = favoritesAdapter
         favoritesAdapter.setFavoritesOnly(true)
@@ -331,10 +336,7 @@ class MainFragment: Fragment(),
         TabLayoutMediator(layout.stationTabs, layout.viewPager) { tab, position ->
             when (position) {
                 Keys.PAGE_DISCOVER -> tab.setText(R.string.tab_discover)
-                Keys.PAGE_FAVORITES -> {
-                    tab.setText(R.string.tab_station_favorites)
-                    tab.setIcon(R.drawable.ic_star_default_24dp)
-                }
+                Keys.PAGE_FAVORITES -> tab.setText(R.string.tab_station_favorites)
                 else -> tab.setText(R.string.tab_station_list)
             }
         }.attach()
@@ -353,8 +355,9 @@ class MainFragment: Fragment(),
             layout.viewPager.setCurrentItem(Keys.PAGE_SAVED, true)
         }
 
-        // set up the Discover page - genre chips and the list of results
         initializeDiscover()
+        updateDiscoverCountryLabel()
+        layout.discoverCountryFilter.setOnClickListener { showCountryFilterDialog() }
 
         // restore last selected page
         val savedPage: Int = PreferencesHelper.loadStationListTab().coerceIn(Keys.PAGE_DISCOVER, Keys.PAGE_SAVED)
@@ -439,14 +442,32 @@ class MainFragment: Fragment(),
     }
 
 
-    /* Loads the stations of the currently selected genre from radio-browser.info */
+    private fun showCountryFilterDialog() {
+        CountryPickerDialog(requireContext(), selectedDiscoverCountry) { countryCode ->
+            selectedDiscoverCountry = countryCode
+            PreferencesHelper.saveDiscoverCountry(countryCode)
+            updateDiscoverCountryLabel()
+            loadDiscoverResults()
+        }.show()
+    }
+
+
+    private fun updateDiscoverCountryLabel() {
+        layout.discoverCountryLabel.text = if (selectedDiscoverCountry.isEmpty()) {
+            getString(R.string.discover_country_all)
+        } else {
+            Countries.nameForCode(selectedDiscoverCountry)
+        }
+    }
+
+
     private fun loadDiscoverResults() {
-        // "Popular" lists the most clicked stations across all genres
         val tag: String = if (selectedDiscoverGenre == Keys.DISCOVER_GENRES.first()) String() else selectedDiscoverGenre.lowercase()
         layout.discoverProgress.isVisible = true
         layout.discoverError.isVisible = false
+        radioBrowserSearch?.stopSearchRequest()
         if (radioBrowserSearch == null) radioBrowserSearch = RadioBrowserSearch(this)
-        radioBrowserSearch?.searchStation(requireContext(), tag, Keys.SEARCH_TYPE_BY_TAG)
+        radioBrowserSearch?.searchStation(requireContext(), tag, Keys.SEARCH_TYPE_BY_TAG, selectedDiscoverCountry)
     }
 
 

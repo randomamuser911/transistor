@@ -17,15 +17,14 @@ package org.y20k.transistor.ui
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageButton
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.Group
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -34,6 +33,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.textview.MaterialTextView
 import org.y20k.transistor.Keys
 import org.y20k.transistor.R
 import org.y20k.transistor.helpers.PreferencesHelper
@@ -57,6 +57,8 @@ data class MainFragmentLayoutHolder(var rootView: View) {
 
     /* Main class variables */
     private lateinit var systemBars: Insets
+    private val headerLayout: View
+    val headerSettingsButton: ImageButton
     val stationTabs: TabLayout
     val viewPager: ViewPager2
 
@@ -66,6 +68,8 @@ data class MainFragmentLayoutHolder(var rootView: View) {
     val savedPage: View
 
     /* Views within the pages */
+    val discoverCountryFilter: View
+    val discoverCountryLabel: MaterialTextView
     val discoverChipGroup: ChipGroup
     val discoverRecyclerView: RecyclerView
     val discoverProgress: View
@@ -86,6 +90,8 @@ data class MainFragmentLayoutHolder(var rootView: View) {
     /* Init block */
     init {
         // find views
+        headerLayout = rootView.findViewById(R.id.header_layout)
+        headerSettingsButton = rootView.findViewById(R.id.header_settings_button)
         stationTabs = rootView.findViewById(R.id.station_tabs)
         viewPager = rootView.findViewById(R.id.station_pages)
         onboardingLayout = rootView.findViewById(R.id.onboarding_layout)
@@ -99,6 +105,8 @@ data class MainFragmentLayoutHolder(var rootView: View) {
         savedPage = inflater.inflate(R.layout.page_station_list, viewPager, false)
 
         // find views - Discover page
+        discoverCountryFilter = discoverPage.findViewById(R.id.discover_country_filter)
+        discoverCountryLabel = discoverPage.findViewById(R.id.discover_country_label)
         discoverChipGroup = discoverPage.findViewById(R.id.discover_chip_group)
         discoverRecyclerView = discoverPage.findViewById(R.id.discover_list)
         discoverProgress = discoverPage.findViewById(R.id.discover_progress)
@@ -157,10 +165,14 @@ data class MainFragmentLayoutHolder(var rootView: View) {
         ViewCompat.setOnApplyWindowInsetsListener(rootView) { v, insets ->
             // get measurements for status and navigation bar
             systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            // position the tabs below the status bar
+            val density: Float = UiHelper.getDensityScalingFactor(rootView.context)
+            headerLayout.updatePadding(
+                left = systemBars.left + (20 * density).toInt(),
+                top = systemBars.top + (12 * density).toInt(),
+                right = systemBars.right + (16 * density).toInt()
+            )
             stationTabs.updatePadding(
                 left = systemBars.left,
-                top = systemBars.top,
                 right = systemBars.right
             )
             // update the list padding - the first item sits right below the tabs and there is enough room at the bottom to show the player
@@ -181,13 +193,6 @@ data class MainFragmentLayoutHolder(var rootView: View) {
                 right = systemBars.right,
                 bottom = bottomPadding
             )
-            // update the onboarding layout margin to position it below the status bar and beside the navigation bar
-            onboardingLayout.updateLayoutParams<CoordinatorLayout.LayoutParams> {
-                leftMargin = systemBars.left
-                topMargin = systemBars.top
-                rightMargin = systemBars.right
-            }
-            // return the insets
             insets
         }
     }

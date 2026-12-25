@@ -49,6 +49,7 @@ data class Station (@Expose val uuid: String = UUID.randomUUID().toString(),
                     @Expose var radioBrowserStationUuid: String = String(),
                     @Expose var codec: String = String(),
                     @Expose var bitrate: Int = 0,
+                    @Expose var countryCode: String = String(),
                     @Expose var radioBrowserChangeUuid: String = String()): Parcelable {
 
     /* Define log tag */
@@ -118,6 +119,7 @@ data class Station (@Expose val uuid: String = UUID.randomUUID().toString(),
                        radioBrowserStationUuid = radioBrowserStationUuid,
                        radioBrowserChangeUuid = radioBrowserChangeUuid,
                        codec = codec,
-                       bitrate = bitrate)
+                       bitrate = bitrate,
+                       countryCode = countryCode)
     }
 }

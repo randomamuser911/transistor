@@ -16,6 +16,7 @@
 
 package org.y20k.transistor.search
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,8 +24,12 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.textview.MaterialTextView
 import org.y20k.transistor.R
+import org.y20k.transistor.helpers.Countries
 
 
 /*
@@ -84,32 +89,43 @@ class DiscoverAdapter(private val listener: DiscoverAdapterListener): RecyclerVi
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val discoverViewHolder: DiscoverViewHolder = holder as DiscoverViewHolder
         val result: RadioBrowserResult = results[position]
-        // station name
         discoverViewHolder.nameView.text = result.name
-        // meta line: country - codec - bitrate
-        val metaBuilder: StringBuilder = StringBuilder()
-        if (result.countrycode.isNotEmpty()) metaBuilder.append(result.countrycode)
+        val metaParts: MutableList<String> = mutableListOf()
+        val countryName: String = Countries.nameForCode(result.countrycode)
+        if (countryName.isNotEmpty()) metaParts.add(countryName)
         if (result.codec.isNotEmpty()) {
-            if (metaBuilder.isNotEmpty()) metaBuilder.append(" - ")
-            metaBuilder.append(result.codec.uppercase())
-            if (result.bitrate > 0) metaBuilder.append(" ${result.bitrate} kbps")
+            val codecText: String = if (result.bitrate > 0) {
+                "${result.codec.uppercase()} ${result.bitrate} kbps"
+            } else {
+                result.codec.uppercase()
+            }
+            metaParts.add(codecText)
         }
-        if (result.votes > 0) {
-            if (metaBuilder.isNotEmpty()) metaBuilder.append(" - ")
-            metaBuilder.append("+${result.votes}")
+        discoverViewHolder.metaView.text = metaParts.joinToString(" · ")
+        if (result.favicon.isNotEmpty()) {
+            Glide.with(discoverViewHolder.iconView)
+                .load(result.favicon)
+                .placeholder(R.drawable.ic_default_station_image_64dp)
+                .error(R.drawable.ic_default_station_image_64dp)
+                .into(discoverViewHolder.iconView)
+        } else {
+            discoverViewHolder.iconView.setImageResource(R.drawable.ic_default_station_image_64dp)
         }
-        discoverViewHolder.metaView.text = metaBuilder.toString()
-        // add state: check icon when already in collection, plus icon otherwise
+        val context = discoverViewHolder.itemView.context
         val alreadyAdded: Boolean = addedStationUuids.contains(result.stationuuid)
         discoverViewHolder.addStateIcon.setImageResource(if (alreadyAdded) R.drawable.ic_check_18dp else R.drawable.ic_add_18dp)
         discoverViewHolder.addStateIcon.isVisible = true
-        // preview button: stop icon while this stream is being previewed, play icon otherwise
         val isPreviewing: Boolean = previewStreamUri != null && previewStreamUri == result.url_resolved
-        discoverViewHolder.previewButton.setImageResource(if (isPreviewing) R.drawable.ic_stop_circle_outline_36dp else R.drawable.ic_play_circle_outline_36dp)
+        discoverViewHolder.previewButton.setImageResource(if (isPreviewing) R.drawable.ic_stop_24dp else R.drawable.ic_play_24dp)
+        val previewBgAttr: Int = if (isPreviewing) {
+            androidx.appcompat.R.attr.colorPrimary
+        } else {
+            com.google.android.material.R.attr.colorPrimaryContainer
+        }
+        discoverViewHolder.previewButton.backgroundTintList = ColorStateList.valueOf(MaterialColors.getColor(context, previewBgAttr, 0))
         discoverViewHolder.previewButton.setOnClickListener {
             listener.onDiscoverPreviewTapped(result)
         }
-        // tapping a result adds it to the collection
         discoverViewHolder.itemView.setOnClickListener {
             listener.onDiscoverResultTapped(result)
         }
@@ -120,6 +136,7 @@ class DiscoverAdapter(private val listener: DiscoverAdapterListener): RecyclerVi
      * Inner class: ViewHolder for a discover result
      */
     private inner class DiscoverViewHolder (resultRowLayout: View): RecyclerView.ViewHolder(resultRowLayout) {
+        val iconView: ShapeableImageView = resultRowLayout.findViewById(R.id.discover_station_icon)
         val nameView: MaterialTextView = resultRowLayout.findViewById(R.id.discover_station_name)
         val metaView: MaterialTextView = resultRowLayout.findViewById(R.id.discover_station_meta)
         val previewButton: ImageButton = resultRowLayout.findViewById(R.id.discover_preview_button)

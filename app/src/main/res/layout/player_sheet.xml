@@ -7,6 +7,7 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurfaceContainerLow"
     android:clickable="true"
+    android:elevation="16dp"
     android:focusable="true"
     android:visibility="gone"
     tools:visibility="visible">
@@ -24,6 +25,17 @@
             android:layout_height="wrap_content"
             android:paddingStart="24dp"
             android:paddingEnd="24dp">
+
+            <View
+                android:layout_width="36dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="10dp"
+                android:alpha="0.35"
+                android:background="@drawable/shape_circle"
+                android:backgroundTint="?attr/colorOnSurfaceVariant"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <ImageButton
                 android:id="@+id/player_sheet_collapse_button"
@@ -77,20 +89,31 @@
                 app:srcCompat="@drawable/ic_default_station_image_64dp" />
 
             <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/player_sheet_station_name"
+                android:id="@+id/player_sheet_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
+                android:text="@string/player_sheet_h2_station_metadata"
+                android:textAppearance="@style/TextAppearance.Transistor.Caption"
+                android:textColor="?attr/colorPrimary"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/player_sheet_station_image" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/player_sheet_station_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:ellipsize="end"
-                android:letterSpacing="0"
                 android:maxLines="2"
                 android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall"
+                android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/player_sheet_station_image"
+                app:layout_constraintTop_toBottomOf="@+id/player_sheet_label"
                 tools:text="@string/sample_text_station_name" />
 
             <com.google.android.material.textview.MaterialTextView
@@ -137,25 +160,24 @@
 
             <FrameLayout
                 android:id="@+id/player_sheet_play_container"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:layout_marginTop="12dp"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_marginTop="8dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/player_sheet_station_metadata">
 
                 <ImageButton
                     android:id="@+id/player_sheet_play_button"
-                    android:layout_width="84dp"
-                    android:layout_height="84dp"
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
                     android:layout_gravity="center"
                     android:background="@drawable/shape_circle"
                     android:backgroundTint="?attr/colorPrimary"
                     android:contentDescription="@string/descr_player_playback_button"
                     android:scaleType="center"
                     app:srcCompat="@drawable/ic_player_play_symbol_48dp"
-                    app:tint="?attr/colorOnPrimary"
-                    tools:srcCompat="@drawable/ic_player_play_symbol_48dp" />
+                    app:tint="?attr/colorOnPrimary" />
 
                 <ProgressBar
                     android:id="@+id/player_sheet_buffering_indicator"
@@ -282,7 +304,6 @@
                 app:srcCompat="@drawable/ic_player_extended_chevron_right_24dp"
                 app:tint="?attr/colorOnSurfaceVariant" />
 
-            <!-- hidden holder for the streaming link, read by the 3-dot menu -->
             <TextView
                 android:id="@+id/player_extended_streaming_link"
                 android:layout_width="0dp"

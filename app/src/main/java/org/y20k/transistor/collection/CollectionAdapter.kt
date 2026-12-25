@@ -16,9 +16,9 @@ package org.y20k.transistor.collection
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -28,7 +28,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.Group
 import androidx.core.net.toUri
 import androidx.core.view.isGone
@@ -36,12 +35,13 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
-import androidx.navigation.findNavController
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.signature.ObjectKey
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
@@ -54,6 +54,7 @@ import org.y20k.transistor.core.Collection
 import org.y20k.transistor.core.Station
 import org.y20k.transistor.dialogs.YesNoDialog
 import org.y20k.transistor.helpers.CollectionHelper
+import org.y20k.transistor.helpers.Countries
 import org.y20k.transistor.helpers.FileHelper
 import org.y20k.transistor.helpers.NetworkHelper
 import org.y20k.transistor.helpers.PreferencesHelper
@@ -197,16 +198,10 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
 
         when (holder) {
 
-            // CASE ADD NEW CARD
             is AddNewViewHolder -> {
-                // get reference to StationViewHolder
                 val addNewViewHolder: AddNewViewHolder = holder
                 addNewViewHolder.addNewStationView.setOnClickListener {
-                    // show the add station dialog
                     collectionAdapterListener.onAddNewButtonTapped()
-                }
-                addNewViewHolder.settingsButtonView.setOnClickListener {
-                    it.findNavController().navigate(R.id.action_player_destination_to_settings_destination)
                 }
             }
 
@@ -218,17 +213,17 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
                 // get reference to StationViewHolder
                 val stationViewHolder: StationViewHolder = holder
 
-                // set up station views
                 setStationName(stationViewHolder, station, position)
+                setStationMeta(stationViewHolder, station)
                 setStationImage(stationViewHolder, station, position)
                 setStationButtons(stationViewHolder, station)
                 setEditViews(stationViewHolder, station)
 
-                // show / hide edit views
                 when {
-                    // show edit views
                     expandedStationUuid.isNotEmpty() && station.uuid == expandedStationUuid -> {
                         stationViewHolder.stationNameView.isVisible = false
+                        stationViewHolder.stationMetaView.isVisible = false
+                        stationViewHolder.nowPlayingIndicatorView.isGone = true
                         stationViewHolder.playButtonView.isGone = true
                         stationViewHolder.starredToggleView.isGone = true
                         stationViewHolder.editViews.isVisible = true
@@ -240,9 +235,10 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
                             stationViewHolder.stationNameEditView.imeOptions = EditorInfo.IME_ACTION_DONE
                         }
                     }
-                    // hide edit views
                     else -> {
                         stationViewHolder.stationNameView.isVisible = true
+                        stationViewHolder.stationMetaView.isVisible = true
+                        stationViewHolder.nowPlayingIndicatorView.isVisible = station.isPlaying
                         stationViewHolder.playButtonView.isVisible = true
                         stationViewHolder.starredToggleView.isVisible = true
                         stationViewHolder.editViews.isGone = true
@@ -275,6 +271,26 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
     /* Sets the station name view */
     private fun setStationName(stationViewHolder: StationViewHolder, station: Station, position: Int) {
         stationViewHolder.stationNameView.text = station.name
+    }
+
+
+    private fun setStationMeta(stationViewHolder: StationViewHolder, station: Station) {
+        val parts: MutableList<String> = mutableListOf()
+        val countryName: String = Countries.nameForCode(station.countryCode)
+        if (countryName.isNotEmpty()) parts.add(countryName)
+        if (station.codec.isNotEmpty()) {
+            val codecText: String = if (station.bitrate > 0) {
+                "${station.codec.uppercase(Locale.getDefault())} ${station.bitrate} kbps"
+            } else {
+                station.codec.uppercase(Locale.getDefault())
+            }
+            parts.add(codecText)
+        }
+        stationViewHolder.stationMetaView.text = if (parts.isEmpty()) {
+            context.getString(R.string.station_meta_live_radio)
+        } else {
+            parts.joinToString(" · ")
+        }
     }
 
 
@@ -357,28 +373,33 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
     }
 
 
-    /* Sets up a station's play, star and edit buttons */
+    private fun resolveColor(attrRes: Int): Int {
+        return MaterialColors.getColor(context, attrRes, 0)
+    }
+
+
     private fun setStationButtons(stationViewHolder: StationViewHolder, station: Station) {
-        when (station.isPlaying) {
-            true -> stationViewHolder.playButtonView.setImageResource(R.drawable.ic_stop_circle_outline_36dp)
-            false -> stationViewHolder.playButtonView.setImageResource(R.drawable.ic_play_circle_outline_36dp)
+        val density: Float = context.resources.displayMetrics.density
+        if (station.isPlaying) {
+            stationViewHolder.playButtonView.setImageResource(R.drawable.ic_stop_24dp)
+            stationViewHolder.playButtonView.backgroundTintList = ColorStateList.valueOf(resolveColor(androidx.appcompat.R.attr.colorPrimary))
+            stationViewHolder.stationCardView.strokeWidth = (2 * density).toInt()
+            stationViewHolder.stationCardView.strokeColor = resolveColor(androidx.appcompat.R.attr.colorPrimary)
+        } else {
+            stationViewHolder.playButtonView.setImageResource(R.drawable.ic_play_24dp)
+            stationViewHolder.playButtonView.backgroundTintList = ColorStateList.valueOf(resolveColor(com.google.android.material.R.attr.colorPrimaryContainer))
+            stationViewHolder.stationCardView.strokeWidth = (1 * density).toInt()
+            stationViewHolder.stationCardView.strokeColor = resolveColor(com.google.android.material.R.attr.colorOutlineVariant)
         }
         stationViewHolder.nowPlayingIndicatorView.isVisible = station.isPlaying
-        // star toggle: filled star tinted with the station color when starred, plain outline otherwise
         when (station.starred) {
             true -> {
                 stationViewHolder.starredToggleView.setImageResource(R.drawable.ic_star_default_24dp)
-                if (station.imageColor != -1) {
-                    stationViewHolder.starredToggleView.setColorFilter(station.imageColor)
-                } else {
-                    val typedValue = TypedValue()
-                    context.theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, typedValue, true)
-                    stationViewHolder.starredToggleView.setColorFilter(typedValue.data)
-                }
+                stationViewHolder.starredToggleView.setColorFilter(resolveColor(androidx.appcompat.R.attr.colorPrimary))
             }
             false -> {
                 stationViewHolder.starredToggleView.setImageResource(R.drawable.ic_star_outline_24dp)
-                stationViewHolder.starredToggleView.setColorFilter(null)
+                stationViewHolder.starredToggleView.setColorFilter(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
             }
         }
         stationViewHolder.starredToggleView.setOnClickListener {
@@ -678,7 +699,6 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
      */
     private inner class AddNewViewHolder (listItemAddNewLayout: View) : RecyclerView.ViewHolder(listItemAddNewLayout) {
         val addNewStationView: MaterialButton = listItemAddNewLayout.findViewById(R.id.card_add_new_station)
-        val settingsButtonView: MaterialButton = listItemAddNewLayout.findViewById(R.id.card_settings)
     }
     /*
      * End of inner class
@@ -689,9 +709,10 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
      * Inner class: ViewHolder for a station
      */
     private inner class StationViewHolder (stationCardLayout: View): RecyclerView.ViewHolder(stationCardLayout) {
-        val stationCardView: ConstraintLayout = stationCardLayout.findViewById(R.id.station_card)
+        val stationCardView: MaterialCardView = stationCardLayout.findViewById(R.id.station_card)
         val stationImageView: ImageView = stationCardLayout.findViewById(R.id.station_icon)
         val stationNameView: TextView = stationCardLayout.findViewById(R.id.station_name)
+        val stationMetaView: TextView = stationCardLayout.findViewById(R.id.station_meta)
         val starredToggleView: ImageButton = stationCardLayout.findViewById(R.id.starred_toggle)
         val nowPlayingIndicatorView: ImageView = stationCardLayout.findViewById(R.id.now_playing_indicator)
 //        val menuButtonView: ImageView = stationCardLayout.findViewById(R.id.menu_button)
@@ -743,6 +764,9 @@ class CollectionAdapter(private val context: Context, private val collectionAdap
             if (oldStation.remoteStationLocation != newStation.remoteStationLocation) return false
             if (!oldStation.streamUris.containsAll(newStation.streamUris)) return false
             if (oldStation.imageColor != newStation.imageColor) return false
+            if (oldStation.codec != newStation.codec) return false
+            if (oldStation.bitrate != newStation.bitrate) return false
+            if (oldStation.countryCode != newStation.countryCode) return false
             if (FileHelper.getFileSize(context, oldStation.image.toUri()) != FileHelper.getFileSize(context, newStation.image.toUri())) return false
             if (FileHelper.getFileSize(context, oldStation.smallImage.toUri()) != FileHelper.getFileSize(context, newStation.smallImage.toUri())) return false
 

@@ -5,17 +5,92 @@
     android:id="@+id/player_fragment"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
     android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/header_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="4dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:background="@drawable/shape_circle"
+                    android:backgroundTint="?attr/colorPrimary" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="@string/app_name"
+                    android:textAppearance="@style/TextAppearance.Transistor.Wordmark"
+                    android:textColor="?attr/colorOnSurface" />
+
+            </LinearLayout>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="2dp"
+                android:text="@string/home_tagline"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/header_settings_button"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/shape_circle"
+            android:backgroundTint="?attr/colorSurfaceContainerHigh"
+            android:contentDescription="@string/descr_settings_button"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_settings_24dp" />
+
+    </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/station_tabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="12dp"
+        android:background="@android:color/transparent"
+        app:tabGravity="fill"
+        app:tabIndicator="@drawable/bg_tab_indicator"
+        app:tabIndicatorColor="?attr/colorPrimaryContainer"
+        app:tabIndicatorFullWidth="true"
+        app:tabIndicatorGravity="center"
+        app:tabIndicatorHeight="40dp"
         app:tabInlineLabel="true"
         app:tabMode="fixed"
-        app:tabGravity="fill"
-        app:tabRippleColor="?attr/colorControlHighlight">
+        app:tabRippleColor="?attr/colorControlHighlight"
+        app:tabSelectedTextColor="?attr/colorOnPrimaryContainer"
+        app:tabTextAppearance="@style/TextAppearance.Transistor.Tab"
+        app:tabTextColor="?attr/colorOnSurfaceVariant">
 
         <com.google.android.material.tabs.TabItem
             android:id="@+id/station_tab_discover"
@@ -27,7 +102,6 @@
             android:id="@+id/station_tab_favorites"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:icon="@drawable/ic_star_default_24dp"
             android:text="@string/tab_station_favorites" />
 
         <com.google.android.material.tabs.TabItem
@@ -45,13 +119,11 @@
         android:background="?attr/colorSurface"
         tools:context="org.y20k.transistor.MainFragment">
 
-        <!-- PAGES: Discover, Favorites, Saved Radios - swipe horizontally to switch -->
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/station_pages"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- ONBOARDING -->
         <include
             layout="@layout/element_onboarding"
             android:visibility="gone" />

@@ -120,6 +120,9 @@ object CollectionHelper {
                     it.remoteImageLocation = station.remoteImageLocation
                     it.remoteStationLocation = station.remoteStationLocation
                     it.homepage = station.homepage
+                    it.codec = station.codec
+                    it.bitrate = station.bitrate
+                    if (station.countryCode.isNotEmpty()) it.countryCode = station.countryCode
                     // update name - if not changed previously by user
                     if (!it.nameManuallySet) it.name = station.name
                     // re-download station image - if new URL and not changed previously by user

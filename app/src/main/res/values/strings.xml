@@ -156,6 +156,14 @@
     <string name="favorites_empty_browse_button">Browse radio stations</string>
     <!-- Discover -->
     <string name="tab_discover">Discover</string>
+    <string name="home_tagline">Live radio, worldwide</string>
+    <string name="descr_settings_button">Open settings</string>
+    <string name="station_meta_live_radio">Live radio</string>
+    <string name="discover_country_label">Country</string>
+    <string name="discover_country_all">All countries</string>
+    <string name="discover_country_filter_title">Filter by country</string>
+    <string name="discover_country_search_hint">Search countries</string>
+    <string name="descr_discover_country_filter">Filter stations by country</string>
 
     <!-- Description of the preview (listen before saving) button in a discover result row -->
     <string name="descr_discover_preview_button">Preview station</string>

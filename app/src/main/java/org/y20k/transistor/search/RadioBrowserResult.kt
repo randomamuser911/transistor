@@ -58,7 +58,8 @@ data class RadioBrowserResult (@Expose val changeuuid: String,
             radioBrowserStationUuid = stationuuid,
             radioBrowserChangeUuid = changeuuid,
             codec = codec,
-            bitrate = bitrate)
+            bitrate = bitrate,
+            countryCode = countrycode)
 
 }
 

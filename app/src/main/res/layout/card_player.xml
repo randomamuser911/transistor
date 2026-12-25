@@ -9,12 +9,13 @@
     android:layout_gravity="center"
     android:clickable="true"
     android:focusable="true"
-    app:cardElevation="2dp"
+    android:visibility="gone"
     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:cardCornerRadius="28dp"
+    app:cardCornerRadius="32dp"
+    app:cardElevation="8dp"
+    app:rippleColor="?attr/colorControlHighlight"
     app:strokeColor="?attr/colorOutlineVariant"
     app:strokeWidth="1dp">
-    <!-- android:alpha="0.5" while scrolling -->
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -23,8 +24,8 @@
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/station_icon"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+            android:layout_width="62dp"
+            android:layout_height="62dp"
             android:layout_marginStart="8dp"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="8dp"
@@ -34,7 +35,6 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.0"
             app:shapeAppearanceOverlay="@style/Shape.RoundedSquare14"
             app:srcCompat="@drawable/ic_default_station_image_64dp" />
 
@@ -42,32 +42,28 @@
             android:id="@+id/player_station_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="12dp"
             android:ellipsize="end"
-            android:letterSpacing="0"
             android:singleLine="true"
-            android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
             android:textColor="?attr/colorOnSurface"
+            android:textStyle="bold"
             app:layout_constraintBottom_toTopOf="@+id/player_station_metadata"
             app:layout_constraintEnd_toStartOf="@+id/player_play_button"
             app:layout_constraintStart_toEndOf="@+id/station_icon"
             app:layout_constraintTop_toTopOf="@+id/station_icon"
+            app:layout_constraintVertical_chainStyle="packed"
             tools:text="@string/sample_text_station_name" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/player_station_metadata"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginTop="3dp"
             android:ellipsize="end"
-            android:letterSpacing="0"
             android:singleLine="true"
-            android:textAlignment="viewStart"
-            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             app:layout_constraintBottom_toBottomOf="@+id/station_icon"
             app:layout_constraintEnd_toEndOf="@+id/player_station_name"
@@ -77,12 +73,14 @@
 
         <ImageButton
             android:id="@+id/player_play_button"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/selector_play_button"
+            android:background="@drawable/shape_circle"
+            android:backgroundTint="?attr/colorPrimary"
             android:contentDescription="@string/descr_player_playback_button"
-            android:scaleType="center"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
             app:layout_constraintBottom_toBottomOf="@+id/station_icon"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@+id/station_icon"
@@ -91,16 +89,15 @@
         <ProgressBar
             android:id="@+id/player_buffering_indicator"
             style="?android:attr/progressBarStyle"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:layout_marginTop="8dp"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
             android:layout_marginEnd="2dp"
             android:indeterminateTint="?attr/colorPrimary"
             android:indeterminateTintMode="src_in"
             android:visibility="invisible"
             app:layout_constraintBottom_toBottomOf="@+id/station_icon"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/station_icon"
             tools:visibility="visible" />
 
         <androidx.constraintlayout.widget.Group

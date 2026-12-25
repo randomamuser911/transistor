@@ -108,6 +108,7 @@ object Keys {
     const val PREF_STATION_LIST_TAB: String = "STATION_LIST_TAB"
     const val PREF_STATION_LIST_TAB_ORDER_MIGRATED: String = "STATION_LIST_TAB_ORDER_MIGRATED"
     const val PREF_DISCOVER_GENRE: String = "DISCOVER_GENRE"
+    const val PREF_DISCOVER_COUNTRY: String = "DISCOVER_COUNTRY"
 
     // station list pages - Discover, Favorites, Saved Radios (also the ViewPager2 page order)
     const val PAGE_DISCOVER: Int = 0

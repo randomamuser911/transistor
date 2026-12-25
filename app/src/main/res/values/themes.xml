@@ -69,16 +69,37 @@
         <item name="cornerSize">50%</item>
     </style>
 
-    <!-- rounded square for station covers -->
     <style name="Shape.RoundedSquare14" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">14dp</item>
+        <item name="cornerSize">18dp</item>
     </style>
 
-    <!-- rounded square for large now playing art -->
     <style name="Shape.RoundedSquare20" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">20dp</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="Shape.RoundedSquare12" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="TextAppearance.Transistor.Wordmark" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <style name="TextAppearance.Transistor.Tab" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Transistor.Caption" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <!-- Override the default layout for PreferenceFragmentCompat -->

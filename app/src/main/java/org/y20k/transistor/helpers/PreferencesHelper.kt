@@ -344,6 +344,18 @@ object PreferencesHelper {
     }
 
 
+    fun saveDiscoverCountry(countryCode: String) {
+        sharedPreferences.edit {
+            putString(Keys.PREF_DISCOVER_COUNTRY, countryCode)
+        }
+    }
+
+
+    fun loadDiscoverCountry(): String {
+        return sharedPreferences.getString(Keys.PREF_DISCOVER_COUNTRY, String()) ?: String()
+    }
+
+
     /* Start watching for changes in shared preferences - context must implement OnSharedPreferenceChangeListener */
     fun registerPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         sharedPreferences.registerOnSharedPreferenceChangeListener(listener)
