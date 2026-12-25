@@ -58,12 +58,9 @@ fun MediaController.requestMetadataHistory(): ListenableFuture<SessionResult> {
 }
 
 
-/* Starts playback with a new media item */
 fun MediaController.play(context: Context, stationPosition: Int) {
-    // go to media item at given position in the internal play list
     if (stationPosition > -1) {
-        seekTo(stationPosition, 0L)
-        play()
+        sendCustomCommand(SessionCommand(Keys.CMD_PLAY_STATION, Bundle.EMPTY), bundleOf(Pair(Keys.KEY_STATION_POSITION, stationPosition)))
     } else {
         Toast.makeText(context, R.string.toast_message_error_station_not_found, Toast.LENGTH_SHORT).show()
     }

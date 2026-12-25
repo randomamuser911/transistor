@@ -68,6 +68,7 @@ object Keys {
     const val KEY_SAVE_INSTANCE_STATE_STATION_LIST: String = "SAVE_INSTANCE_STATE_STATION_LIST"
     const val KEY_STREAM_URI: String = "STREAM_URI"
     const val KEY_STREAM_NAME: String = "STREAM_NAME"
+    const val KEY_STATION_POSITION: String = "STATION_POSITION"
     const val KEY_ORIGINAL_ARTWORK_URI: String = "ORIGINAL_ARTWORK_URI"
 
     // custom MediaController commands
@@ -79,6 +80,7 @@ object Keys {
     const val CMD_REQUEST_SLEEP_TIMER_RUNNING: String = "REQUEST_SLEEP_TIMER_RUNNING"
     const val CMD_REQUEST_METADATA_HISTORY: String = "REQUEST_METADATA_HISTORY"
     const val CMD_PLAY_STREAM: String = "PLAY_STREAM"
+    const val CMD_PLAY_STATION: String = "PLAY_STATION"
 
     // preferences
     const val PREF_RADIO_BROWSER_API: String = "RADIO_BROWSER_API"

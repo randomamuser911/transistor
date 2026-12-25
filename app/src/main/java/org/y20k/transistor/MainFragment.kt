@@ -250,10 +250,9 @@ class MainFragment: Fragment(),
 
     /* Overrides onPlayButtonTapped from CollectionAdapterListener */
     override fun onPlayButtonTapped(stationPosition: Int) {
-        // Get the BaseMainActivity instance
         val mainActivity = activity as? BaseMainActivity
-        // Forward the play request to the activity
-        mainActivity?.onPlayButtonTapped(stationPosition)
+        val stationUuid: String? = collection.stations.getOrNull(stationPosition)?.uuid
+        mainActivity?.onPlayButtonTapped(stationPosition, stationUuid)
     }
 
 
@@ -670,8 +669,10 @@ class MainFragment: Fragment(),
                 
                 // notify the activity about the updated collection
                 if (mainActivity != null && collection.stations.isNotEmpty()) {
-                    val currentStation: Station = collection.stations[PreferencesHelper.loadLastPlayedStationPosition().coerceIn(0, collection.stations.size - 1)]
-                    mainActivity.updatePlayerViews(currentStation)
+                    if (!mainActivity.isPreviewActive()) {
+                        val currentStation: Station = collection.stations[PreferencesHelper.loadLastPlayedStationPosition().coerceIn(0, collection.stations.size - 1)]
+                        mainActivity.updatePlayerViews(currentStation)
+                    }
                     mainActivity.layout.showPlayer()
                 } else if (mainActivity != null && collection.stations.isEmpty()) {
                     mainActivity.layout.hidePlayer()

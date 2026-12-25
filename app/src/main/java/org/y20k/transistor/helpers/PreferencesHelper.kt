@@ -164,6 +164,7 @@ object PreferencesHelper {
     fun loadPlayerState(): PlayerState {
         return PlayerState().apply {
             stationPosition = sharedPreferences.getInt(Keys.PREF_PLAYER_STATE_STATION_POSITION, -1)
+            stationUuid = sharedPreferences.getString(Keys.PREF_PLAYER_STATE_STATION_UUID, String()) ?: String()
             isPlaying = sharedPreferences.getBoolean(Keys.PREF_PLAYER_STATE_IS_PLAYING, false)
             sleepTimerRunning = sharedPreferences.getBoolean(Keys.PREF_PLAYER_STATE_SLEEP_TIMER_RUNNING, false)
         }

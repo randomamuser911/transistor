@@ -376,10 +376,11 @@ data class MainActivityLayoutHolder (var rootView: View) : MainFragmentLayoutHol
     }
 
 
-    /* Toggles buffering indicator */
     fun showBufferingIndicator(buffering: Boolean) {
         bufferingIndicator.isVisible = buffering
         playerSheetBufferingIndicator.isVisible = buffering
+        playButtonView.imageAlpha = if (buffering) 0 else 255
+        playerSheetPlayButton.imageAlpha = if (buffering) 0 else 255
         isBuffering = buffering
     }
 

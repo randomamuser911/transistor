@@ -279,6 +279,23 @@ abstract class BasePlayerService: MediaLibraryService() {
     }
 
 
+    private fun playStation(stationPosition: Int) {
+        if (stationPosition !in collection.stations.indices) return
+        val stations: MutableList<MediaItem> = CollectionHelper.getStationsAsMediaItems(this, collection)
+        val playlistMatchesCollection: Boolean = player.mediaItemCount == stations.size && stations.indices.all { player.getMediaItemAt(it).mediaId == stations[it].mediaId }
+        if (!playlistMatchesCollection) {
+            player.setMediaItems(stations, stationPosition, 0L)
+            player.prepare()
+        } else {
+            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                player.prepare()
+            }
+            player.seekTo(stationPosition, 0L)
+        }
+        player.play()
+    }
+
+
     /* Updates metadata */
     private fun updateMetadata(metadata: String = String()) {
         // get metadata string
@@ -438,6 +455,7 @@ abstract class BasePlayerService: MediaLibraryService() {
                 builder.add(SessionCommand(Keys.CMD_REQUEST_SLEEP_TIMER_REMAINING, Bundle.EMPTY))
                 builder.add(SessionCommand(Keys.CMD_REQUEST_METADATA_HISTORY, Bundle.EMPTY))
                 builder.add(SessionCommand(Keys.CMD_PLAY_STREAM, Bundle.EMPTY))
+                builder.add(SessionCommand(Keys.CMD_PLAY_STATION, Bundle.EMPTY))
             }.build()
             // let untrusted controllers (third-party widgets, launchers) play, pause and switch stations
             val playerCommands: Player.Commands = if (controller.isTrusted) {
@@ -505,7 +523,6 @@ abstract class BasePlayerService: MediaLibraryService() {
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, resultBundle))
                 }
                 Keys.CMD_PLAY_STREAM -> {
-                    // play a stream without adding it to the collection - used for previews in Discover
                     val streamUri: String = args.getString(Keys.KEY_STREAM_URI) ?: String()
                     val stationName: String = args.getString(Keys.KEY_STREAM_NAME) ?: String()
                     if (streamUri.isNotEmpty()) {
@@ -514,6 +531,10 @@ abstract class BasePlayerService: MediaLibraryService() {
                         player.prepare()
                         player.play()
                     }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                Keys.CMD_PLAY_STATION -> {
+                    playStation(args.getInt(Keys.KEY_STATION_POSITION, -1))
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
             }

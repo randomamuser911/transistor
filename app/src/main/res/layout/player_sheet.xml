@@ -179,15 +179,16 @@
                     app:srcCompat="@drawable/ic_player_play_symbol_48dp"
                     app:tint="?attr/colorOnPrimary" />
 
-                <ProgressBar
+                <com.google.android.material.progressindicator.CircularProgressIndicator
                     android:id="@+id/player_sheet_buffering_indicator"
-                    style="?android:attr/progressBarStyle"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
                     android:layout_gravity="center"
-                    android:indeterminateTint="?attr/colorPrimary"
-                    android:indeterminateTintMode="src_in"
+                    android:indeterminate="true"
                     android:visibility="invisible"
+                    app:indicatorColor="?attr/colorOnPrimary"
+                    app:indicatorSize="36dp"
+                    app:trackThickness="3dp"
                     tools:visibility="invisible" />
 
             </FrameLayout>
